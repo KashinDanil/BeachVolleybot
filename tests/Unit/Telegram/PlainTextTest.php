@@ -6,6 +6,7 @@ namespace BeachVolleybot\Tests\Unit\Telegram;
 
 use BeachVolleybot\Telegram\PlainText;
 use BeachVolleybot\Telegram\Style;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 final class PlainTextTest extends TestCase
@@ -37,5 +38,10 @@ final class PlainTextTest extends TestCase
     public function testParseModeIsEmpty(): void
     {
         $this->assertSame('', $this->formatter->parseMode());
+    }
+
+    public function testDateTimeReturnsTextUnchanged(): void
+    {
+        $this->assertSame('18:00', $this->formatter->dateTime('18:00', new DateTimeImmutable('2099-12-31 18:00:00+02:00')));
     }
 }

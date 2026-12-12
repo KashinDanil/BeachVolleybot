@@ -6,6 +6,7 @@ namespace BeachVolleybot\Tests\Unit\Telegram;
 
 use BeachVolleybot\Telegram\MarkdownV2;
 use BeachVolleybot\Telegram\Style;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 final class MarkdownV2Test extends TestCase
@@ -217,6 +218,24 @@ final class MarkdownV2Test extends TestCase
         $this->assertSame(
             '![test\_emoji](tg://emoji?id=123)',
             $this->formatter->customEmoji('test_emoji', '123'),
+        );
+    }
+
+    // --- dateTime ---
+
+    public function testDateTimeKeepsTextAndCarriesUnixTime(): void
+    {
+        $this->assertSame(
+            '![18:00](tg://time?unix=4102416000)',
+            $this->formatter->dateTime('18:00', new DateTimeImmutable('2099-12-31 18:00:00+02:00')),
+        );
+    }
+
+    public function testDateTimeEscapesText(): void
+    {
+        $this->assertSame(
+            '![31\.12\.2099](tg://time?unix=4102416000)',
+            $this->formatter->dateTime('31.12.2099', new DateTimeImmutable('2099-12-31 18:00:00+02:00')),
         );
     }
 }

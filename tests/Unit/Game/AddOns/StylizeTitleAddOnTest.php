@@ -8,13 +8,20 @@ use BeachVolleybot\Game\AddOns\StylizeTitleAddOn;
 use BeachVolleybot\Game\Models\Game;
 use BeachVolleybot\Game\Models\Player;
 use BeachVolleybot\Game\Roster\Position;
+use BeachVolleybot\Telegram\MarkdownV2;
+use BeachVolleybot\Telegram\MessageBuilders\Game\GameMessageBuilder;
+use BeachVolleybot\Telegram\MessageFormatterInterface;
+use BeachVolleybot\Telegram\PlainText;
 use BeachVolleybot\Tests\Fixtures\CreatesGameMessageRecords;
 use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 
 final class StylizeTitleAddOnTest extends TestCase
 {
     use CreatesGameMessageRecords;
+
+    private const string VENUE_TIMEZONE = 'Europe/Madrid';
 
     private StylizeTitleAddOn $addOn;
 
@@ -23,102 +30,159 @@ final class StylizeTitleAddOnTest extends TestCase
         $this->addOn = new StylizeTitleAddOn();
     }
 
-    // --- Time: bold + underline ---
+    // --- Time ---
 
-    public function testTimeBecomesUnderline(): void
+    public function testTimeBecomesDateTimeLinkToKickoff(): void
     {
         $game = $this->game(title: 'Beach Game 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('Beach Game __18:00__', $this->buildTitle($game));
+        $this->assertSame('Beach Game ' . $this->link('18:00', '2099-12-31 18:00'), $this->buildTitle($game));
     }
 
-    public function testSingleDigitHourBecomesUnderline(): void
+    public function testSingleDigitHourKeepsItsWrittenText(): void
     {
-        $game = $this->game(title: 'Beach Game 9:30');
+        $game = $this->game(title: 'Beach Game 9:30', kickoffAt: '2099-12-31 09:30');
 
         $this->transform($game);
 
-        $this->assertSame('Beach Game __9:30__', $this->buildTitle($game));
+        $this->assertSame('Beach Game ' . $this->link('9:30', '2099-12-31 09:30'), $this->buildTitle($game));
     }
 
-    public function testValueThatIsNotAClockTimeIsNotUnderlined(): void
+    public function testValueThatIsNotAClockTimeIsNotLinked(): void
     {
         $game = $this->game(title: 'Score 25:23, game 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('Score 25:23, game __18:00__', $this->buildTitle($game));
+        $this->assertSame('Score 25:23, game ' . $this->link('18:00', '2099-12-31 18:00'), $this->buildTitle($game));
     }
 
-    // --- Day of week: italic ---
+    public function testEveryTimeLinksToItsOwnClockOnTheKickoffDay(): void
+    {
+        $game = $this->game(title: 'Game from 10:00 to 14:00', kickoffAt: '2099-12-31 10:00');
 
-    public function testDayOfWeekBecomesItalic(): void
+        $this->transform($game);
+
+        $this->assertSame(
+            'Game from ' . $this->link('10:00', '2099-12-31 10:00') . ' to ' . $this->link('14:00', '2099-12-31 14:00'),
+            $this->buildTitle($game),
+        );
+    }
+
+    public function testTimeIsReadOnTheKickoffsOwnClock(): void
+    {
+        $game = $this->game(title: 'Game from 10:00 to 14:00', kickoffAt: '2099-12-31 10:00', timezone: 'Asia/Tokyo');
+
+        $this->transform($game);
+
+        $this->assertSame(
+            'Game from ' . $this->link('10:00', '2099-12-31 10:00', 'Asia/Tokyo') . ' to ' . $this->link('14:00', '2099-12-31 14:00', 'Asia/Tokyo'),
+            $this->buildTitle($game),
+        );
+    }
+
+    // --- Day of week ---
+
+    public function testDayOfWeekBecomesDateTimeLinkToKickoff(): void
     {
         $game = $this->game(title: 'Friday Game 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('_Friday_ Game __18:00__', $this->buildTitle($game));
+        $this->assertSame(
+            $this->link('Friday', '2099-12-31 18:00') . ' Game ' . $this->link('18:00', '2099-12-31 18:00'),
+            $this->buildTitle($game),
+        );
     }
 
-    public function testDayOfWeekCaseInsensitive(): void
+    public function testDayOfWeekKeepsItsWrittenCase(): void
     {
         $game = $this->game(title: 'saturday Game 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('_saturday_ Game __18:00__', $this->buildTitle($game));
+        $this->assertSame(
+            $this->link('saturday', '2099-12-31 18:00') . ' Game ' . $this->link('18:00', '2099-12-31 18:00'),
+            $this->buildTitle($game),
+        );
     }
 
-    // --- Date: italic ---
+    // --- Date ---
 
-    public function testDateBecomesItalic(): void
+    public function testDateBecomesEscapedDateTimeLinkToKickoff(): void
     {
-        $game = $this->game(title: 'Game 11.04 18:00');
+        $game = $this->game(title: 'Game 31.12 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('Game _11\.04_ __18:00__', $this->buildTitle($game));
+        $this->assertSame(
+            'Game ' . $this->link('31\\.12', '2099-12-31 18:00') . ' ' . $this->link('18:00', '2099-12-31 18:00'),
+            $this->buildTitle($game),
+        );
     }
 
-    public function testDateWithYearBecomesItalic(): void
+    public function testDateWithYearBecomesDateTimeLink(): void
     {
-        $game = $this->game(title: 'Game 11.04.2026 18:00');
+        $game = $this->game(title: 'Game 31.12.2099 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('Game _11\.04\.2026_ __18:00__', $this->buildTitle($game));
+        $this->assertSame(
+            'Game ' . $this->link('31\\.12\\.2099', '2099-12-31 18:00') . ' ' . $this->link('18:00', '2099-12-31 18:00'),
+            $this->buildTitle($game),
+        );
+    }
+
+    public function testTextMonthDateBecomesOneDateTimeLink(): void
+    {
+        $game = $this->game(title: 'Game 31 December 18:00');
+
+        $this->transform($game);
+
+        $this->assertSame(
+            'Game ' . $this->link('31 December', '2099-12-31 18:00') . ' ' . $this->link('18:00', '2099-12-31 18:00'),
+            $this->buildTitle($game),
+        );
     }
 
     // --- Combined ---
 
     public function testDayDateAndTimeCombined(): void
     {
-        $game = $this->game(title: 'Saturday, 11.04 Bogatell 18:00');
+        $game = $this->game(title: 'Thursday, 31.12 Bogatell 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('_Saturday_, _11\.04_ Bogatell __18:00__', $this->buildTitle($game));
+        $this->assertSame(
+            $this->link('Thursday', '2099-12-31 18:00') . ', ' . $this->link('31\\.12', '2099-12-31 18:00') . ' Bogatell ' . $this->link('18:00', '2099-12-31 18:00'),
+            $this->buildTitle($game),
+        );
     }
 
-    public function testRussianDayOfWeekBecomesItalic(): void
+    public function testRussianDayOfWeekBecomesDateTimeLink(): void
     {
-        $game = $this->game(title: 'Суббота, 11.04 Bogatell 18:00');
+        $game = $this->game(title: 'Четверг, 31.12 Bogatell 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('_Суббота_, _11\.04_ Bogatell __18:00__', $this->buildTitle($game));
+        $this->assertSame(
+            $this->link('Четверг', '2099-12-31 18:00') . ', ' . $this->link('31\\.12', '2099-12-31 18:00') . ' Bogatell ' . $this->link('18:00', '2099-12-31 18:00'),
+            $this->buildTitle($game),
+        );
     }
 
-    public function testSpanishDayOfWeekBecomesItalic(): void
+    public function testSpanishDayOfWeekBecomesDateTimeLink(): void
     {
-        $game = $this->game(title: 'Sábado, 11.04 Bogatell 18:00');
+        $game = $this->game(title: 'Jueves, 31.12 Bogatell 18:00');
 
         $this->transform($game);
 
-        $this->assertSame('_Sábado_, _11\.04_ Bogatell __18:00__', $this->buildTitle($game));
+        $this->assertSame(
+            $this->link('Jueves', '2099-12-31 18:00') . ', ' . $this->link('31\\.12', '2099-12-31 18:00') . ' Bogatell ' . $this->link('18:00', '2099-12-31 18:00'),
+            $this->buildTitle($game),
+        );
     }
 
     // --- No special parts ---
@@ -138,18 +202,32 @@ final class StylizeTitleAddOnTest extends TestCase
 
         $this->transform($game);
 
-        $this->assertSame('Game \\(test\\) __18:00__', $this->buildTitle($game));
+        $this->assertSame('Game \\(test\\) ' . $this->link('18:00', '2099-12-31 18:00'), $this->buildTitle($game));
     }
 
-    // --- Preserves text around styled parts ---
+    // --- Formatter ---
 
-    public function testPreservesTextAroundTime(): void
+    public function testUsesTheGamesOwnFormatter(): void
     {
-        $game = $this->game(title: 'Saturday Bogatell 10:15 volleyball');
+        $game = $this->game(title: 'Thursday, 31.12 (Bogatell) 18:00', formatter: new PlainText());
 
         $this->transform($game);
 
-        $this->assertSame('_Saturday_ Bogatell __10:15__ volleyball', $this->buildTitle($game));
+        $this->assertSame('Thursday, 31.12 (Bogatell) 18:00', $this->buildTitle($game));
+    }
+
+    // --- Preserves text around linked parts ---
+
+    public function testPreservesTextAroundTime(): void
+    {
+        $game = $this->game(title: 'Thursday Bogatell 18:00 volleyball');
+
+        $this->transform($game);
+
+        $this->assertSame(
+            $this->link('Thursday', '2099-12-31 18:00') . ' Bogatell ' . $this->link('18:00', '2099-12-31 18:00') . ' volleyball',
+            $this->buildTitle($game),
+        );
     }
 
     // --- Player properties preserved ---
@@ -209,10 +287,20 @@ final class StylizeTitleAddOnTest extends TestCase
         return $game->telegramMessageBuilder->buildTitle($game);
     }
 
+    private function link(string $escapedText, string $wallClock, string $timezone = self::VENUE_TIMEZONE): string
+    {
+        $unixTime = new DateTimeImmutable($wallClock, new DateTimeZone($timezone))->getTimestamp();
+
+        return '![' . $escapedText . '](tg://time?unix=' . $unixTime . ')';
+    }
+
     private function game(
         int $gameId = 1,
         string $title = 'Beach Game 18:00',
         array $players = [],
+        string $kickoffAt = '2099-12-31 18:00',
+        string $timezone = self::VENUE_TIMEZONE,
+        MessageFormatterInterface $formatter = new MarkdownV2(),
     ): Game {
         return new Game(
             gameId: $gameId,
@@ -221,7 +309,8 @@ final class StylizeTitleAddOnTest extends TestCase
             title: $title,
             players: $players,
             createdAt: new DateTimeImmutable(),
-            kickoffAt: new DateTimeImmutable('2099-12-31 18:00:00'),
+            kickoffAt: new DateTimeImmutable($kickoffAt, new DateTimeZone($timezone)),
+            telegramMessageBuilder: new GameMessageBuilder($formatter),
         );
     }
 

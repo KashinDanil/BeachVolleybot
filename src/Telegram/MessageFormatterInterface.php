@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace BeachVolleybot\Telegram;
 
+use DateTimeImmutable;
+
 interface MessageFormatterInterface
 {
     public function parseMode(): string;
@@ -31,4 +33,6 @@ interface MessageFormatterInterface
     public function newLine(): string;
 
     public function customEmoji(string $placeholder, string $emojiId): string;
+
+    public function dateTime(string $text, DateTimeImmutable $instant): string;
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace BeachVolleybot\Telegram;
 
+use DateTimeImmutable;
+
 final readonly class PlainText extends AbstractMessageFormatter
 {
     public function parseMode(): string
@@ -54,5 +56,10 @@ final readonly class PlainText extends AbstractMessageFormatter
     public function customEmoji(string $placeholder, string $emojiId): string
     {
         return $placeholder;
+    }
+
+    public function dateTime(string $text, DateTimeImmutable $instant): string
+    {
+        return $text;
     }
 }

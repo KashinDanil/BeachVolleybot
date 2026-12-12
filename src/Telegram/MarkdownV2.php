@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace BeachVolleybot\Telegram;
 
+use DateTimeImmutable;
+
 final readonly class MarkdownV2 extends AbstractMessageFormatter
 {
     private const string PARSE_MODE = 'MarkdownV2';
@@ -70,6 +72,11 @@ final readonly class MarkdownV2 extends AbstractMessageFormatter
     public function customEmoji(string $placeholder, string $emojiId): string
     {
         return '![' . $this->escape($placeholder) . '](tg://emoji?id=' . $emojiId . ')';
+    }
+
+    public function dateTime(string $text, DateTimeImmutable $instant): string
+    {
+        return '![' . $this->escape($text) . '](tg://time?unix=' . $instant->getTimestamp() . ')';
     }
 
     private function escapeCode(string $text): string
