@@ -18,7 +18,7 @@ use DateTimeImmutable;
 
 final class PlayersPerNetCardTest extends ProcessorTestCase
 {
-    private const string DIVIDER = '———';
+    private const string DIVIDER = '┈┈┈┈┈┈┈┈┈┈';
 
     private GameManager $gameManager;
 

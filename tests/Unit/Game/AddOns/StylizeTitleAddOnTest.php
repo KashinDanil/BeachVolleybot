@@ -43,6 +43,15 @@ final class StylizeTitleAddOnTest extends TestCase
         $this->assertSame('Beach Game __9:30__', $this->buildTitle($game));
     }
 
+    public function testValueThatIsNotAClockTimeIsNotUnderlined(): void
+    {
+        $game = $this->game(title: 'Score 25:23, game 18:00');
+
+        $this->transform($game);
+
+        $this->assertSame('Score 25:23, game __18:00__', $this->buildTitle($game));
+    }
+
     // --- Day of week: italic ---
 
     public function testDayOfWeekBecomesItalic(): void

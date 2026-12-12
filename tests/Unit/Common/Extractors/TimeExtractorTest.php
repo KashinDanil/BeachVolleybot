@@ -41,6 +41,26 @@ final class TimeExtractorTest extends TestCase
         $this->assertNull(TimeExtractor::extract('Game 18'));
     }
 
+    public function testSkipsValueThatIsNotAClockTime(): void
+    {
+        $this->assertSame('18:00', TimeExtractor::extract('Last score 25:23, next game 18:00'));
+    }
+
+    public function testRejectsMinutesPastFiftyNine(): void
+    {
+        $this->assertNull(TimeExtractor::extract('Game 18:60'));
+    }
+
+    public function testMidnightWrittenAsTwentyFourIsNotATime(): void
+    {
+        $this->assertNull(TimeExtractor::extract('Game 24:00'));
+    }
+
+    public function testExtractsLastMinuteOfTheDay(): void
+    {
+        $this->assertSame('23:59', TimeExtractor::extract('Game 23:59'));
+    }
+
     public function testExtractsTimeAtStartOfString(): void
     {
         $this->assertSame('18:00', TimeExtractor::extract('18:00 Beach Game'));

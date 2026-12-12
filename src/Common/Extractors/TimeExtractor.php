@@ -6,7 +6,7 @@ namespace BeachVolleybot\Common\Extractors;
 
 final class TimeExtractor implements ExtractorInterface
 {
-    private const string PATTERN = '/\b(\d{1,2}):(\d{2})\b/';
+    private const string PATTERN = '/\b([01]?\d|2[0-3]):([0-5]\d)\b/';
 
     private const string NORMALIZED_FORMAT = '%02d:%02d';
 

@@ -41,7 +41,7 @@ final class GameMessageBuilder extends AbstractMessageBuilder
     private const string VOLLEYBALL_EMOJI        = '🏐';
     private const string NET_EMOJI               = '🕸️';
     private const int    EMOJI_COMPACT_THRESHOLD = 3;
-    private const string RESERVES_DIVIDER        = '———';
+    private const string RESERVES_DIVIDER        = '┈┈┈┈┈┈┈┈┈┈';
 
     public const string LABEL_JOIN  = 'Join (+1)';
     public const string LABEL_LEAVE = 'Leave (−1)';

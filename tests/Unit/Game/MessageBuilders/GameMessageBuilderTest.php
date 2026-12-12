@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 final class GameMessageBuilderTest extends TestCase
 {
     private const string SEPARATOR = "\n\n";
-    private const string DIVIDER   = '———';
+    private const string DIVIDER   = '┈┈┈┈┈┈┈┈┈┈';
 
     private GameMessageBuilder $builder;
 
